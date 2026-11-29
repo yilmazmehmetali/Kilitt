@@ -10,8 +10,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Zip'i aç
-        run: unzip -q GesperKiosk.zip
+      - name: Dosyaları hazırla
+        run: |
+          shopt -s nullglob
+          ls -la
+          for f in *.zip; do unzip -q -o "$f"; done
+          SETTINGS=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -1)
+          if [ -z "$SETTINGS" ]; then echo "Proje dosyaları bulunamadı"; exit 1; fi
+          echo "PROJ=$(dirname "$SETTINGS")" >> $GITHUB_ENV
 
       - uses: actions/setup-java@v4
         with:
@@ -25,10 +31,9 @@ jobs:
           gradle-version: "8.7"
 
       - name: APK oluştur
-        working-directory: GesperKiosk
-        run: gradle assembleDebug --no-daemon
+        run: cd "$PROJ" && gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: GesperBilgiEkrani-apk
-          path: GesperKiosk/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
